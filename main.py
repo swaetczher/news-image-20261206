@@ -875,16 +875,26 @@ def draw_stat_bar(c):
 def draw_also_on(c):
     y0 = 792
     draw_text(c, 24, y0 + 4,
-              "ALSO ON SUNDAY 6 DECEMBER 2026 \u2014 20 MORE STORIES, "
-              "EACH WITH ITS SOURCE", 2, INK, bold=True)
+              "ALSO ON SUNDAY 6 DECEMBER 2026 \u2014 %d MORE STORIES, "
+              "EACH WITH ITS SOURCE" % len(ALSO_ON), 2, INK, bold=True)
     c.rect(24, y0 + 20, 976, 1, HAIRLINE)
     lines = ["%d. %s: %s (%s)" % (14 + i, place, head, src)
              for i, (place, head, src) in enumerate(ALSO_ON)]
-    for i, line in enumerate(lines):
-        assert text_w(line, 2) <= 484, "also-on too wide: %s" % line
-        col = i // 10
-        row = i % 10
-        draw_text(c, 24 + col * 488, y0 + 26 + row * 15, line, 2, INK)
+    if len(lines) <= 20:
+        for i, line in enumerate(lines):
+            assert text_w(line, 2) <= 484, "also-on too wide: %s" % line
+            col = i // 10
+            row = i % 10
+            draw_text(c, 24 + col * 488, y0 + 26 + row * 15, line, 2, INK)
+    else:
+        # Refresh 7 Dec: 25 items do not fit 2 columns at scale 2, so
+        # fall back to 3 columns at scale 1 (winner pattern ni29-r1).
+        rows = (len(lines) + 2) // 3
+        for i, line in enumerate(lines):
+            assert text_w(line, 1) <= 320, "also-on too wide: %s" % line
+            col = i // rows
+            row = i % rows
+            draw_text(c, 24 + col * 325, y0 + 26 + row * 17, line, 1, INK)
 
 
 def draw_date_check(c):
@@ -901,13 +911,14 @@ def draw_footer(c):
               "\u00b7 REPORTED WITNESSES OR ONE OUTLET \u00b7 CLAIM ONE SIDE, "
               "UNVERIFIED", 1, INK, align="center")
     draw_text(c, W // 2, 1010,
-              "SOURCES: WH NEWS \u00b7 ABC AUSTRALIA \u00b7 BBC \u00b7 JAGRAN "
-              "\u00b7 IANS \u00b7 TIMES ARE UTC \u00b7 ALL SCENES ARE DRAWN",
+              "SOURCES: REUTERS \u00b7 AP \u00b7 BBC \u00b7 AL JAZEERA "
+              "\u00b7 ABC \u00b7 FIDE \u00b7 HORIZON \u00b7 TIMES ARE UTC "
+              "\u00b7 ALL SCENES ARE DRAWN",
               1, INK, align="center")
 
 
 def build():
-    assert len(HEROES) == 13 and len(ALSO_ON) == 20
+    assert len(HEROES) == 13 and len(ALSO_ON) == 25
     assert len(TIMELINE) == 5 and len(STATS) == 6
     joined = " ".join(h[2] + " " + h[3] for h in HEROES)
     joined += " " + " ".join("%s %s" % (p, h) for p, h, _s in ALSO_ON)
@@ -942,102 +953,108 @@ def main():
 
 
 # ---------------------------------------------------------------- data
-# Provisional data (SPEC section 5): 13 heroes + 20 ALSO ON = 33 stories.
-# Transcribed from the provisional render (entry-provisional.png) and the
-# section 5 summary. Final refresh happens 7 Dec in a separate session.
-# CAVEAT: the chess pin at Singapore (103.8, 1.35) is an unverified guess
-# for the Gukesh-Sindarov match venue; the 7 Dec refresh must fix it.
+# Refresh data 7 Dec 2026: 13 heroes + 25 ALSO ON = 38 stories, all
+# happened or first reported on Sunday 6 December 2026 (strict filter:
+# 5 Dec items -- F-16, Fort Hood execution, Reko Diq attack, tunnel
+# fire, US jobs, henna -- moved to DATE CHECK). Chess pin FIXED:
+# Gukesh-Sindarov Game 10 played in GENEVA (6.14, 46.20), not Singapore.
 
 HEROES = [
-    ("USA - POLITICS", "CONFIRMED", "DEMOCRATS TAKE 258",
-     "LARGEST HOUSE MAJORITY SINCE 1992 AS HUBBARD BEATS FOXX IN "
-     "N. CAROLINA.", "WH NEWS", "bars",
-     {"vals": (258, 177), "labels": ("DEM", "GOP"), "colors": (BLUE, RED)},
-     -77.0, 38.9),
-    ("PAKISTAN - RAID", "REPORTED", "MINE RAID: 5 DEAD",
-     "MILITANTS STORM REKO DIQ MINE: 30 HELD, INCL. 2 AUSTRALIANS.",
-     "WH NEWS - DFAT", "mine", {}, 62.2, 29.1),
-    ("HORMUZ - JET DOWN", "CONFIRMED", "US F-16 DOWN, PILOT SAFE",
-     "JET CRASHES NEAR THE STRAIT: PILOT RESCUED BY AN UNMANNED BOAT.",
-     "CENTCOM", "plane", {}, 56.5, 26.5),
-    ("USA - POLITICS", "OFFICIAL", "WALTZ IS SPOKESMAN",
-     "TRUMP NAMES UN ENVOY MIKE WALTZ TO THE JOB FROM 1 JANUARY 2027.",
-     "TRUTH SOCIAL", "flags", {"flags": ("usa",)}, -77.0, 38.9),
-    ("INDIA - POLITICS", "REPORTED", "MODI AT POLICE MEET",
-     "PM ATTENDS 51ST DGP CONFERENCE AT IISER IN TIRUPATI, ANDHRA "
-     "PRADESH.", "JAGRAN", "parliament", {}, 79.4, 13.6),
-    ("CHESS - TITLE", "CONFIRMED", "GUKESH DRAWS GAME 8",
-     "WORLD CHAMPION HOLDS SINDAROV: TITLE MATCH STAYS LEVEL IN GAME 8.",
-     "JAGRAN", "chess", {"score": "4 - 4"}, 103.8, 1.35),
-    ("SYDNEY - CRICKET", "CONFIRMED", "SIXERS WIN WBBL TITLE",
-     "ONE-WICKET LAST-OVER THRILLER OVER PERTH SCORCHERS: THIRD TITLE.",
-     "ABC", "stadium", {}, 151.2, -33.9),
-    ("PERTH - CRICKET", "REPORTED", "CLAYTON TO DEBUT VS NZ",
-     "JACK CLAYTON, BAGGY GREEN 474, SET FOR FIRST TEST ON 9 DECEMBER.",
-     "IANS", "stadium", {}, 115.9, -31.95),
-    ("CHINA - DISASTER", "REPORTED", "TUNNEL FIRE KILLS",
-     "LORRY IGNITES IN A HIGHWAY TUNNEL: 26 DEAD.",
-     "CHINESE STATE MEDIA", "fire", {}, 113.3, 23.1),
-    ("VATICAN - CHURCH", "REPORTED", "POPE SLAMS ATTACKS",
-     "LEO XIV CALLS CHURCH ATTACKS RACIST, ANTI-CHRISTIAN.",
-     "WH NEWS", "monument", {}, 12.45, 41.9),
-    ("NEPAL - DISASTER", "REPORTED", "NEPAL FLOOD TOLL",
-     "NEPAL CONFIRMS THOUSANDS MORE DEATHS FROM THE AUGUST FLOODS.",
-     "WH NEWS", "house", {}, 85.3, 27.7),
-    ("VENEZUELA - RETURN", "CONFIRMED", "GONZALEZ BACK HOME",
-     "EXILED OPPOSITION LEADER BACK IN VENEZUELA AFTER TWO YEARS AWAY.",
-     "BBC", "skyline", {}, -66.9, 10.5),
-    ("ISRAEL - POLITICS", "REPORTED", "EISENKOT NEARS TOP",
-     "COALITION DEAL PUTS EISENKOT NEARER TO OUSTING NETANYAHU.",
-     "WH NEWS", "flags", {"flags": ("israel",)}, 35.2, 31.8),
+    ("GAMBIA - ELECTION", "CONFIRMED", "BARROW WINS THIRD TERM",
+     "39% BEATS DARBOE'S 34% IN TIGHT RACE; SIX RIVALS TRAIL.",
+     "REUTERS", "ballot", {}, -16.58, 13.45),
+    ("GAZA - STRIKE", "CONFIRMED", "HAMAS CHIEF KILLED",
+     "NAFIZ SOBAIH, 52, DIES IN OVERNIGHT RAID WITH 3 COMMANDERS.",
+     "AP", "monument", {}, 34.47, 31.50),
+    ("GENEVA - CHESS", "CONFIRMED", "GUKESH MISSES WIN",
+     "GAME 10 DRAW IN 43 MOVES; SINDAROV LEADS 6-4 WITH 4 TO PLAY.",
+     "FIDE", "chess", {"score": "6 - 4"}, 6.14, 46.20),
+    ("ABU DHABI - F1", "CONFIRMED", "VERSTAPPEN WINS FINALE",
+     "LATE PASS BEATS PIASTRI; ANTONELLI 3RD, CROWNED CHAMPION.",
+     "REUTERS", "bars",
+     {"vals": (25, 18, 15), "labels": ("VER", "PIA", "ANT"),
+      "colors": (BLUE, RED, GREEN)},
+     54.37, 24.47),
+    ("UKRAINE - WAR", "CONFIRMED", "12 DEAD AS DAM HIT",
+     "RUSSIAN STRIKES TARGET KANIV DAM; POWER GRID BATTERED.",
+     "AL JAZEERA", "skyline", {}, 31.20, 49.75),
+    ("SOMALIA - FIGHTING", "REPORTED", "FIGHT ERUPTS IN BAIDOA",
+     "RIVALS GIVE CLASHING ACCOUNTS OF WHO HOLDS THE CITY.",
+     "REUTERS", "fire", {}, 43.55, 3.11),
+    ("FRANCE - POLL", "REPORTED", "LE PEN LEADS 31-33%",
+     "LISNARD CLIMBS TO 16-18%; RUNOFF VOTE SET FOR 18 APRIL.",
+     "REUTERS", "parliament", {}, 2.35, 48.86),
+    ("BEAVER CREEK - SKI", "CONFIRMED", "ODERMATT SETS RECORD",
+     "56TH WORLD CUP WIN ENDS RIVAL'S 5-RACE STREAK BY 0.64S.",
+     "REUTERS", "stadium", {}, -106.52, 39.60),
+    ("USA - SENATE", "CONFIRMED", "SCHUMER TO QUIT 2028",
+     "DEMOCRAT LEADER WON'T SEEK RE-ELECTION; END OF AN ERA.",
+     "BBC", "flags", {"flags": ("usa",)}, -77.04, 38.91),
+    ("AUSTRALIA - TECH", "CONFIRMED", "1.5M ACCOUNTS CUT",
+     "META PURGES UNDER-16S IN YEAR ONE OF WORLD-FIRST BAN.",
+     "ABC", "chip", {}, 151.21, -33.87),
+    ("ECUADOR - FLOODS", "REPORTED", "1 DEAD, 3 MISSING",
+     "EL NINO RAINS SWAMP COAST; LANDSLIDES BLOCK ROADS.",
+     "AL JAZEERA", "storm", {}, -79.90, -2.20),
+    ("SENEGAL - TRAGEDY", "REPORTED", "BOAT TOLL 200",
+     "PRESIDENT FAYE VISITS BARGNY FAMILIES AFTER SEA TRAGEDY.",
+     "HORIZON", "boat", {}, -17.23, 14.69),
+    ("NIGERIA - ATTACKS", "REPORTED", "DOZENS KILLED",
+     "PLATEAU RAIDS BLAMED ON HERDERS; TOLL UNCONFIRMED.",
+     "BBC", "house", {}, 8.89, 9.93),
 ]
 
 ALSO_ON = [
-    ("DELHI", "HENNA 17TH UNESCO LIST", "JAGRAN"),
-    ("BALI", "$194B PIPELINE", "JAGRAN"),
-    ("DELHI", "INDIA-ANGOLA 7 MOUS", "JAGRAN"),
-    ("MUMBAI", "RAHUL VICE-CAPTAIN", "JAGRAN"),
-    ("PERTH", "BANCROFT IN TEST MIX", "ABC"),
-    ("PERTH", "SMYLIE TIES RECORD", "ABC"),
-    ("ADELAIDE", "MARINOFF TRADE BID", "ABC"),
-    ("WELLINGTON", "11K WETA FREED", "SCI DAILY"),
-    ("FLORIDA", "PUTIN UNLIKELY G20", "WH NEWS"),
-    ("TEXAS", "FORT HOOD EXECUTION", "WH NEWS"),
-    ("DC", "BOLTON JAILED 6 MONTHS", "BAHJOM"),
-    ("ASUNCION", "EX-FIRST LADY", "WH NEWS"),
-    ("GENEVA", "UN WAR CRIMES WARNING", "WH NEWS"),
-    ("TALLINN", "ESTONIA SHUTS BORDER", "WH NEWS"),
-    ("GAZA", "PEACEKEEPERS BACKED", "WH NEWS"),
-    ("BEIJING", "KIM, XI TALKS", "ARGUS"),
-    ("MANILA", "DUTERTE PLEAS DEC 8", "JAGRAN"),
-    ("DELHI", "INDIA 52ND IN INDEX", "JAGRAN"),
-    ("HAVANA", "LEAFLET DROP", "BAHJOM"),
-    ("OTTAWA", "MODI CANADA TRIP", "JAGRAN"),
+    ("US", "LUTNICK QUIZZED ON NVIDIA", "REUTERS"),
+    ("US", "NSA WEIGHS AI CODE CURBS", "REUTERS"),
+    ("FRANCE", "RUSSIAN VISAS HALVED", "HORIZON"),
+    ("YEMEN", "HOUTHIS THREATEN RIYADH", "HORIZON"),
+    ("LEBANON", "HEZBOLLAH DEFENDS ITSELF", "HORIZON"),
+    ("ISRAEL", "EISENKOT FACES DEADLINE", "HORIZON"),
+    ("VENEZUELA", "MACHADO CONVOY STONED", "HORIZON"),
+    ("DRC", "FIGHTING NEARS UVIRA", "HORIZON"),
+    ("IRAN", "WOMEN CAN RIDE, WITH HIJAB", "BBC"),
+    ("DRC", "EBOLA WORSENS, WHO WARNS", "BBC"),
+    ("AUSTRALIA", "SURFER DIES IN SHARK ATTACK", "BBC"),
+    ("FRANCE", "LE PEN JOINS MELONI", "BBC"),
+    ("US", "MANGIONE SEEKS 25 YEARS", "BBC"),
+    ("US", "TORNADOES HIT SOUTH", "BBC"),
+    ("CHANNEL", "3 MIGRANTS DEAD", "HORIZON"),
+    ("NVIDIA", "TAIWAN PROBE DELAYS FILING", "HORIZON"),
+    ("UK", "MI6 WARNS OF AI CYBER RISK", "ABC"),
+    ("MH370", "SEARCH RESUMES", "STRAITS TIMES"),
+    ("SRI LANKA", "120 HELD IN SCAM RAIDS", "STRAITS TIMES"),
+    ("AZORES", "FLOODS INJURE 5", "AL JAZEERA"),
+    ("JAVA", "MARKET COLLAPSE KILLS 3", "THE HINDU"),
+    ("AUSTRALIA", "45C HEAT, FIRE BURNS", "ABC"),
+    ("MADAGASCAR", "WARRANT FOR EX-LEADER", "JEUNE AFRIQUE"),
+    ("NZ", "LABOUR WINS 2ND RECOUNT", "STRAITS TIMES"),
+    ("PHILIPPINES", "CHINA WATER CANNONS", "THE HINDU"),
 ]
 
 TIMELINE = [
-    ("04:48", "WALTZ NAMED"),
-    ("05:41", "BANCROFT IN MIX"),
-    ("06:56", "SMYLIE TIES RECORD"),
-    ("07:34", "F-16 PROBE OPENS"),
-    ("10:04", "SIXERS WIN WBBL"),
+    ("12:53", "GAMBIA: BARROW WINS"),
+    ("13:00", "ABU DHABI GP STARTS"),
+    ("14:00", "CHESS GAME 10 BEGINS"),
+    ("17:18", "NIGERIA ATTACKS"),
+    ("19:49", "GUKESH MISSES WIN"),
 ]
 
 STATS = [
-    (258, "DEM HOUSE SEATS"),
-    (30, "HOSTAGES IN PAK MINE"),
-    (26, "DEAD IN TUNNEL FIRE"),
-    (5, "KILLED AT REKO DIQ"),
-    (2, "AUSTRALIANS HELD"),
-    (17, "INDIA UNESCO LISTINGS"),
+    ("39%", "BARROW VOTE SHARE"),
+    ("6-4", "CHESS: SINDAROV LEADS"),
+    ("12", "DEAD IN UKRAINE STRIKES"),
+    ("56", "ODERMATT CUP WINS"),
+    ("1.5M", "ACCOUNTS CUT IN AUS BAN"),
+    ("200", "DEAD IN SENEGAL TRAGEDY"),
 ]
 
-DATE_CHECK_ITEMS = ("NOV 30 SPAIN 186 - DEC 1 SANCHEZ OUT - "
-                     "DEC 2 KYIV HIT - DEC 3 HUANG")
+DATE_CHECK_ITEMS = ("DEC 4: JOBS -6K - DEC 5: F-16 - FORT HOOD - "
+                     "REKO DIQ - TUNNEL FIRE")
 
-MAP_LABELS = ["WASHINGTON", "PAKISTAN", "HORMUZ", "WASHINGTON", "TIRUPATI",
-              "SINGAPORE", "SYDNEY", "PERTH", "GUANGDONG", "VATICAN",
-              "KATHMANDU", "CARACAS", "JERUSALEM"]
+MAP_LABELS = ["BANJUL", "GAZA CITY", "GENEVA", "ABU DHABI", "KANIV",
+              "BAIDOA", "PARIS", "BEAVER CREEK", "WASHINGTON", "SYDNEY",
+              "GUAYAQUIL", "BARGNY", "JOS"]
 
 
 if __name__ == "__main__":
